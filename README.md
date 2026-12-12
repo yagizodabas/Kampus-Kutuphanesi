@@ -1,6 +1,6 @@
 # Kampüs Kütüphanesi
 
-IST4017 dönem projesinde ziyaretçiler kataloğu kategoriye göre süzer, sayfalar arasında geçer ve bir kitabın fiziksel nüshalarını inceler. Üyeler giriş yapıp kendi ödünçlerini görür ve rafta nüshası olmayan kitapları rezerve eder. Kütüphaneciler katalog ve nüshaları yönetir, ödünç verir, iade alır ve geciken kayıtları inceler. React istemcisi FastAPI ile konuşur, kayıtlar SQLite’ta saklanır.
+IST4017 dönem projesinde ziyaretçiler başlık veya yazara göre arama yapar, kataloğu kategoriye göre süzer ve kitabın fiziksel nüshalarını inceler. Üyeler giriş yapıp kendi ödünçlerini görür ve rafta nüshası olmayan kitapları rezerve eder. Kütüphaneciler katalog ve nüshaları yönetir, ödünç verir, iade alır ve geciken kayıtları inceler. React istemcisi FastAPI ile konuşur, kayıtlar SQLite’ta saklanır.
 
 ## Yerel çalıştırma
 
@@ -42,7 +42,7 @@ npm run dev -- --strictPort
 
 | Yol | Cevap |
 |---|---|
-| `GET /kitaplar?kategori=Bilim&sayfa=1&boyut=6` | Filtreli kitap listesi, toplam kayıt, sayfa ve sayfa boyutu |
+| `GET /kitaplar?kategori=Bilim&q=araştırma&sayfa=1&boyut=6` | Filtreli kitap listesi, toplam kayıt, sayfa ve sayfa boyutu |
 | `GET /kitaplar/kategoriler` | Katalogdaki kategoriler |
 | `GET /kitaplar/{kitap_id}` | Kitap bilgileri ve barkodlu nüsha listesi |
 | `POST /auth/kayit` | JSON ile üye kaydı (`201`) |
@@ -68,9 +68,11 @@ Rafta bir nüsha varsa veya aynı üyenin o kitap için bekleyen rezervasyonu bu
 
 ## Doğrulama
 
-`sunucu/` içinde `.\.venv\Scripts\python.exe -m pytest`; `istemci/` içinde `npx tsc --noEmit -p tsconfig.app.json` ve `npm run build` çalıştırın.
+`sunucu/` içinde `.\.venv\Scripts\python.exe -m pytest` çalıştırın. `istemci/` içinde `npx tsc --noEmit`, uygulama kaynakları için ayrıca `npx tsc --noEmit -p tsconfig.app.json` ve `npm run build` çalıştırın.
 
 Tarayıcıda **Bilgisayar Bilimleri** kategorisini seçip **Veritabanı Sistemleri** kitabını açın. `K-009-01` rafta, `K-009-02` ödünçte görünür. Kataloğa döndüğünüzde kategori filtresi korunur.
+
+**E4 metin aramasını denemek için** katalogda `istatisti` veya `seda özdemir` aratın. Her iki arama da **İstatistiğe İlk Adım** kitabını bulur. Arama, kategori ve sayfa numarası aynı URL’de taşınabilir.
 
 Kütüphaneci hesabıyla giriş yaptıktan sonra paneli yenileyin. Oturum, sunucu tokenı doğruladığı sürece korunur. Üye hesabıyla doğrudan `/kutuphaneci` sayfasını açtığınızda erişim reddedilir.
 
@@ -81,3 +83,7 @@ Kütüphaneci panelinde **Ödünç ve iade** sekmesine gidin. `K-009-01` barkodu
 ## Teslim hazırlığı
 
 Sunumda bir üyeyle rezervasyon oluşturup iptal edin, kütüphaneciyle bir nüshayı ödünç verip iade edin ve API test çıktısını gösterin.
+
+## Bilinen kapsam sınırları
+
+Canlı rezervasyon bildirimi (E1), Docker Compose paketlemesi (E2), giriş hız sınırlama ve güvenlik başlıkları paketi (E3) ve ödünç süresi uzatma (E5) bu sürümde yer almıyor. Bekleyen rezervasyonlar üye hesabında listelenir. Uygulama ve deneme hesapları yerel geliştirme için hazırlanmıştır.
