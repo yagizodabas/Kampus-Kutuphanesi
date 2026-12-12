@@ -1,10 +1,15 @@
 from collections.abc import Iterator
 from pathlib import Path
 from sqlite3 import LEGACY_TRANSACTION_CONTROL
+from unicodedata import normalize
 
 from sqlalchemy import URL, create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+
+
+def turkce_kucuk_harf(metin: str) -> str:
+    return normalize('NFC', metin).replace('I', 'ı').replace('İ', 'i').lower()
 
 
 class Base(DeclarativeBase):
@@ -17,6 +22,7 @@ def sqlite_motoru_olustur(dosya: Path) -> Engine:
     @event.listens_for(motor, 'connect')
     def yabanci_anahtarlari_etkinlestir(baglanti, _kayit):
         baglanti.execute('PRAGMA foreign_keys=ON').close()
+        baglanti.create_function('turkce_kucuk_harf', 1, turkce_kucuk_harf, deterministic=True)
 
     return motor
 

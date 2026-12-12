@@ -60,6 +60,34 @@ def test_var_olmayan_kitap_404(client):
     assert client.get('/kitaplar/10000').status_code == 404
 
 
+def test_sqlite_kimlik_siniri_422(client):
+    assert client.get(f'/kitaplar/{2**63}').status_code == 422
+
+
+def test_turkce_baslik_ve_yazar_aramasi(client):
+    for metin in ('istatisti', 'seda özdemir'):
+        cevap = client.get('/kitaplar', params={'q': metin})
+        assert cevap.status_code == 200
+        assert [k['baslik'] for k in cevap.json()['kayitlar']] == ['İstatistiğe İlk Adım']
+
+
+def test_arama_filtre_sayfalama_ve_toplam(client):
+    params = {'q': 'a', 'kategori': 'Bilgisayar Bilimleri', 'boyut': 2}
+    ilk = client.get('/kitaplar', params=params).json()
+    son = client.get('/kitaplar', params={**params, 'sayfa': 2}).json()
+    assert ilk['toplam'] == son['toplam'] == 3
+    assert len(ilk['kayitlar']) == 2 and len(son['kayitlar']) == 1
+
+
+@pytest.mark.parametrize('metin', ['%', '_'])
+def test_arama_jokerleri_duz_metin_sayar(client, metin):
+    assert client.get('/kitaplar', params={'q': metin}).json()['toplam'] == 0
+
+
+def test_arama_uzunluk_siniri_422(client):
+    assert client.get('/kitaplar', params={'q': 'a' * 151}).status_code == 422
+
+
 def test_tohum_tekrarinda_kayitlar_cogalmaz(motor):
     with Session(motor) as db, db.begin():
         ilk_nusha_sayisi = db.scalar(select(func.count()).select_from(Nusha))

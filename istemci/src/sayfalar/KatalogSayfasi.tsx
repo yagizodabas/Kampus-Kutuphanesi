@@ -1,3 +1,4 @@
+import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { KitapGorseli } from '../bilesenler/KitapGorseli';
 import { useVeri } from '../hooks/useVeri';
@@ -5,9 +6,10 @@ import type { KitapSayfasi } from '../tipler';
 
 const SAYFA_BOYUTU = 6;
 
-function katalogParametreleri(kategori: string, sayfa: number) {
+function katalogParametreleri(kategori: string, sayfa: number, arama: string) {
   const parametreler = new URLSearchParams();
   if (kategori) parametreler.set('kategori', kategori);
+  if (arama) parametreler.set('q', arama);
   if (sayfa > 1) parametreler.set('sayfa', String(sayfa));
   return parametreler;
 }
@@ -15,10 +17,11 @@ function katalogParametreleri(kategori: string, sayfa: number) {
 export function KatalogSayfasi() {
   const [parametreler, setParametreler] = useSearchParams();
   const kategori = parametreler.get('kategori') ?? '';
+  const arama = parametreler.get('q') ?? '';
   const adresSayfasi = Number(parametreler.get('sayfa') ?? '1');
   const sayfa = Number.isInteger(adresSayfasi) && adresSayfasi >= 1 && adresSayfasi <= 1_000_000 ? adresSayfasi : 1;
 
-  const sorgu = katalogParametreleri(kategori, sayfa);
+  const sorgu = katalogParametreleri(kategori, sayfa, arama);
   sorgu.set('boyut', String(SAYFA_BOYUTU));
   const katalog = useVeri<KitapSayfasi>(`/kitaplar?${sorgu}`);
   const kategoriler = useVeri<string[]>('/kitaplar/kategoriler');
@@ -39,16 +42,19 @@ export function KatalogSayfasi() {
 
       <div className="arac-cubugu">
         <p role="status">
-          {veri && <><strong>{veri.toplam}</strong> kitap{kategori && <> · {kategori}</>}</>}
+          {veri && <><strong>{veri.toplam}</strong> kitap{kategori && <> · {kategori}</>}{arama && <> · “{arama}”</>}</>}
         </p>
-        <div className="filtre">
-          <label htmlFor="kategori">Kategori</label>
-          <select id="kategori" value={kategori} disabled={kategoriler.durum !== 'basarili'}
-            onChange={(olay) => setParametreler(katalogParametreleri(olay.target.value, 1))}>
-            <option value="">Tüm kategoriler</option>
-            {kategori && (kategoriler.durum !== 'basarili' || !kategoriler.veri.includes(kategori)) && <option>{kategori}</option>}
-            {kategoriler.durum === 'basarili' && kategoriler.veri.map((ad) => <option key={ad}>{ad}</option>)}
-          </select>
+        <div className="katalog-kontrolleri">
+          <KatalogAramasi key={arama} arama={arama} gonder={(metin) => setParametreler(katalogParametreleri(kategori, 1, metin))} />
+          <div className="filtre">
+            <label htmlFor="kategori">Kategori</label>
+            <select id="kategori" value={kategori} disabled={kategoriler.durum !== 'basarili'}
+              onChange={(olay) => setParametreler(katalogParametreleri(olay.target.value, 1, arama))}>
+              <option value="">Tüm kategoriler</option>
+              {kategori && (kategoriler.durum !== 'basarili' || !kategoriler.veri.includes(kategori)) && <option>{kategori}</option>}
+              {kategoriler.durum === 'basarili' && kategoriler.veri.map((ad) => <option key={ad}>{ad}</option>)}
+            </select>
+          </div>
         </div>
       </div>
       {kategoriler.durum === 'hata' && <p role="alert">Kategoriler yüklenemedi.</p>}
@@ -57,7 +63,7 @@ export function KatalogSayfasi() {
       {veri && kayitlar.length === 0 && (
         <section className="mesaj">
           <h2>{veri.toplam === 0 ? 'Kitap bulunamadı' : 'Bu sayfada kitap yok'}</h2>
-          <Link to={veri.toplam === 0 ? '/' : `/?${katalogParametreleri(kategori, 1)}`}>{veri.toplam === 0 ? 'Tüm kitapları göster' : 'İlk sayfaya dön'}</Link>
+          <Link to={veri.toplam === 0 ? '/' : `/?${katalogParametreleri(kategori, 1, arama)}`}>{veri.toplam === 0 ? 'Tüm kitapları göster' : 'İlk sayfaya dön'}</Link>
         </section>
       )}
       {kayitlar.length > 0 && (
@@ -82,11 +88,28 @@ export function KatalogSayfasi() {
       )}
       {sayfaSayisi > 1 && kayitlar.length > 0 && (
         <nav className="sayfalama" aria-label="Katalog sayfaları">
-          <button type="button" disabled={sayfa === 1} onClick={() => setParametreler(katalogParametreleri(kategori, onceki))}>Önceki</button>
+          <button type="button" disabled={sayfa === 1} onClick={() => setParametreler(katalogParametreleri(kategori, onceki, arama))}>Önceki</button>
           <span>{sayfa} / {sayfaSayisi}</span>
-          <button type="button" disabled={sayfa >= sayfaSayisi} onClick={() => setParametreler(katalogParametreleri(kategori, sayfa + 1))}>Sonraki</button>
+          <button type="button" disabled={sayfa >= sayfaSayisi} onClick={() => setParametreler(katalogParametreleri(kategori, sayfa + 1, arama))}>Sonraki</button>
         </nav>
       )}
     </>
+  );
+}
+
+function KatalogAramasi({ arama, gonder }: { arama: string; gonder: (aranan: string) => void }) {
+  const [metin, setMetin] = useState(arama);
+
+  function ara(olay: FormEvent<HTMLFormElement>) {
+    olay.preventDefault();
+    gonder(metin.trim());
+  }
+
+  return (
+    <form className="katalog-arama" aria-label="Katalog araması" role="search" onSubmit={ara}>
+      <input type="search" aria-label="Kitap adı veya yazar" placeholder="Kitap adı veya yazar" maxLength={150} value={metin} onChange={(olay) => setMetin(olay.target.value)} />
+      {arama && <button className="ikincil-dugme" type="button" onClick={() => gonder('')}>Temizle</button>}
+      <button className="birincil-dugme" type="submit">Ara</button>
+    </form>
   );
 }

@@ -1,17 +1,19 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Path
 from fastapi.security import OAuth2PasswordBearer
 from jwt import InvalidTokenError
 from sqlalchemy.orm import Session
 
 from app.ayarlar import Ayarlar, get_ayarlar
 from app.guvenlik import token_kullanici_id
+from app.modeller import SQLITE_KIMLIK_UST_SINIRI
 from app.orm_modeller import Kullanici
 from app.veritabani import get_db
 
 
 oauth2 = OAuth2PasswordBearer(tokenUrl='auth/token')
+YolKimligi = Annotated[int, Path(gt=0, le=SQLITE_KIMLIK_UST_SINIRI)]
 
 
 def mevcut_kullanici(
@@ -24,6 +26,8 @@ def mevcut_kullanici(
         kullanici_id = token_kullanici_id(token, ayarlar)
     except (InvalidTokenError, ValueError) as neden:
         raise hata from neden
+    if not 0 < kullanici_id <= SQLITE_KIMLIK_UST_SINIRI:
+        raise hata
 
     kullanici = db.get(Kullanici, kullanici_id)
     if kullanici is None:

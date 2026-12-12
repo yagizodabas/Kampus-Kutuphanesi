@@ -44,6 +44,9 @@ main { padding-bottom: 4rem; }
 
 .arac-cubugu { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.5rem; color: var(--soluk); }
 .arac-cubugu strong { color: var(--lacivert); }
+.arac-cubugu > p { overflow-wrap: anywhere; }
+.katalog-kontrolleri, .katalog-arama { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.katalog-arama input { flex: 1; min-width: 9rem; padding: .55rem .7rem; color: var(--lacivert); border: 1px solid #b9c9d7; border-radius: .45rem; background: white; font: inherit; }
 .filtre { display: flex; align-items: center; gap: .65rem; }
 .filtre label { font-weight: 600; }
 .filtre select, .sayfalama button { color: var(--lacivert); border: 1px solid #b9c9d7; border-radius: .45rem; background: white; padding: .55rem .8rem; }
@@ -172,6 +175,7 @@ main { padding-bottom: 4rem; }
   .katalog-baslik { margin-top: 1rem; min-height: 10rem; padding: 1.4rem; }
   .raf-cizimi { display: none; }
   .arac-cubugu { align-items: start; flex-direction: column-reverse; gap: .6rem; }
+  .katalog-kontrolleri, .katalog-arama { width: 100%; }
   .filtre { width: 100%; }
   .filtre select { flex: 1; min-width: 0; }
   .kitap-listesi { grid-template-columns: 1fr; }

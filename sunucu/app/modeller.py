@@ -1,8 +1,12 @@
-from typing import Literal
+from typing import Annotated, Literal
 from datetime import UTC, date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
+
+
+SQLITE_KIMLIK_UST_SINIRI = 2**63 - 1
+Kimlik = Annotated[int, Field(gt=0, le=SQLITE_KIMLIK_UST_SINIRI)]
 
 
 class CiktiModeli(BaseModel):
@@ -68,8 +72,8 @@ class KitapOlustur(KitapGirdi):
 
 
 class OduncGirdi(YonetimGirdisi):
-    nusha_id: int = Field(gt=0)
-    kullanici_id: int = Field(gt=0)
+    nusha_id: Kimlik
+    kullanici_id: Kimlik
 
 
 class OduncCikti(CiktiModeli):
@@ -85,7 +89,7 @@ class OduncCikti(CiktiModeli):
 
 
 class RezervasyonGirdi(YonetimGirdisi):
-    kitap_id: int = Field(gt=0)
+    kitap_id: Kimlik
 
 
 class RezervasyonCikti(CiktiModeli):

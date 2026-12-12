@@ -1,13 +1,13 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.bagimliliklar import kutuphaneci_gerekli
+from app.bagimliliklar import YolKimligi, kutuphaneci_gerekli
 from app.modeller import KitapCikti, KitapDetayCikti, KitapGirdi, KitapOlustur, KitapSayfasi, NushaCikti, NushaGirdi, NushaGuncelle
 from app.orm_modeller import Kitap, Nusha, Odunc, Rezervasyon
-from app.veritabani import get_db, yazma_islemi_baslat
+from app.veritabani import get_db, turkce_kucuk_harf, yazma_islemi_baslat
 
 
 router = APIRouter(prefix='/kitaplar', tags=['Kitaplar'])
@@ -19,25 +19,28 @@ yonetim = [Depends(kutuphaneci_gerekli)]
 def kitaplari_listele(
     db: Annotated[Session, Depends(get_db)],
     kategori: Annotated[str | None, Query(min_length=1, max_length=80)] = None,
+    q: Annotated[str | None, Query(max_length=150)] = None,
     sayfa: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
     boyut: Annotated[int, Query(ge=1, le=100)] = 6,
 ) -> KitapSayfasi:
-    liste = select(Kitap)
-    sayim = select(func.count()).select_from(Kitap)
+    kosullar = []
     if kategori is not None:
-        kosul = Kitap.kategori == kategori
-        liste = liste.where(kosul)
-        sayim = sayim.where(kosul)
+        kosullar.append(Kitap.kategori == kategori)
+    if q and (aranan := turkce_kucuk_harf(q.strip())):
+        kosullar.append(or_(
+            func.turkce_kucuk_harf(Kitap.baslik).contains(aranan, autoescape=True),
+            func.turkce_kucuk_harf(Kitap.yazar).contains(aranan, autoescape=True),
+        ))
 
     kitaplar = db.scalars(
-        liste.options(selectinload(Kitap.nushalar))
+        select(Kitap).where(*kosullar).options(selectinload(Kitap.nushalar))
         .order_by(Kitap.baslik, Kitap.id)
         .offset((sayfa - 1) * boyut)
         .limit(boyut)
     )
     return KitapSayfasi(
         kayitlar=[KitapCikti.model_validate(kitap) for kitap in kitaplar],
-        toplam=db.scalar(sayim) or 0,
+        toplam=db.scalar(select(func.count()).select_from(Kitap).where(*kosullar)) or 0,
         sayfa=sayfa,
         boyut=boyut,
     )
@@ -75,7 +78,7 @@ def nusha_getir(db: Session, nusha_id: int) -> Nusha:
 
 
 @router.get('/{kitap_id}', response_model=KitapDetayCikti)
-def kitap_detayi(kitap_id: int, db: Annotated[Session, Depends(get_db)]) -> KitapDetayCikti:
+def kitap_detayi(kitap_id: YolKimligi, db: Annotated[Session, Depends(get_db)]) -> KitapDetayCikti:
     return KitapDetayCikti.model_validate(kitap_getir(db, kitap_id))
 
 
@@ -93,7 +96,7 @@ def kitap_ekle(veri: KitapOlustur, db: Annotated[Session, Depends(get_db)]) -> K
 
 
 @router.put('/{kitap_id}', response_model=KitapDetayCikti, dependencies=yonetim)
-def kitap_duzenle(kitap_id: int, veri: KitapGirdi, db: Annotated[Session, Depends(get_db)]) -> KitapDetayCikti:
+def kitap_duzenle(kitap_id: YolKimligi, veri: KitapGirdi, db: Annotated[Session, Depends(get_db)]) -> KitapDetayCikti:
     yazma_islemi_baslat(db)
     kitap = kitap_getir(db, kitap_id)
     isbn_denetle(db, veri.isbn, kitap.id)
@@ -105,7 +108,7 @@ def kitap_duzenle(kitap_id: int, veri: KitapGirdi, db: Annotated[Session, Depend
 
 
 @router.delete('/{kitap_id}', status_code=204, dependencies=yonetim)
-def kitap_sil(kitap_id: int, db: Annotated[Session, Depends(get_db)]) -> None:
+def kitap_sil(kitap_id: YolKimligi, db: Annotated[Session, Depends(get_db)]) -> None:
     yazma_islemi_baslat(db)
     kitap = kitap_getir(db, kitap_id)
     bagli_odunc = db.scalar(select(Odunc.id).join(Odunc.nusha).where(Nusha.kitap_id == kitap_id).limit(1))
@@ -120,7 +123,7 @@ def kitap_sil(kitap_id: int, db: Annotated[Session, Depends(get_db)]) -> None:
 
 
 @router.post('/{kitap_id}/nushalar', response_model=NushaCikti, status_code=201, dependencies=yonetim)
-def nusha_ekle(kitap_id: int, veri: NushaGirdi, db: Annotated[Session, Depends(get_db)]) -> NushaCikti:
+def nusha_ekle(kitap_id: YolKimligi, veri: NushaGirdi, db: Annotated[Session, Depends(get_db)]) -> NushaCikti:
     yazma_islemi_baslat(db)
     kitap = kitap_getir(db, kitap_id)
     barkod_denetle(db, veri.barkod)
@@ -133,7 +136,7 @@ def nusha_ekle(kitap_id: int, veri: NushaGirdi, db: Annotated[Session, Depends(g
 
 
 @nusha_router.patch('/{nusha_id}', response_model=NushaCikti)
-def nusha_duzenle(nusha_id: int, veri: NushaGuncelle, db: Annotated[Session, Depends(get_db)]) -> NushaCikti:
+def nusha_duzenle(nusha_id: YolKimligi, veri: NushaGuncelle, db: Annotated[Session, Depends(get_db)]) -> NushaCikti:
     yazma_islemi_baslat(db)
     nusha = nusha_getir(db, nusha_id)
     if veri.durum is not None and nusha.durum == 'oduncte':
@@ -148,7 +151,7 @@ def nusha_duzenle(nusha_id: int, veri: NushaGuncelle, db: Annotated[Session, Dep
 
 
 @nusha_router.delete('/{nusha_id}', status_code=204)
-def nusha_sil(nusha_id: int, db: Annotated[Session, Depends(get_db)]) -> None:
+def nusha_sil(nusha_id: YolKimligi, db: Annotated[Session, Depends(get_db)]) -> None:
     yazma_islemi_baslat(db)
     nusha = nusha_getir(db, nusha_id)
     if nusha.durum == 'oduncte' or db.scalar(select(Odunc.id).where(Odunc.nusha_id == nusha.id).limit(1)) is not None:

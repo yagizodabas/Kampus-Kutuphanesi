@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from app.bagimliliklar import kutuphaneci_gerekli, uye_gerekli
+from app.bagimliliklar import YolKimligi, kutuphaneci_gerekli, uye_gerekli
 from app.modeller import OduncCikti, OduncGirdi
 from app.orm_modeller import Kullanici, Nusha, Odunc
 from app.veritabani import get_db, yazma_islemi_baslat
@@ -61,7 +61,7 @@ def odunc_ver(veri: OduncGirdi, db: Annotated[Session, Depends(get_db)]) -> Odun
 
 
 @router.post('/{odunc_id}/iade', response_model=OduncCikti, dependencies=kutuphane_yetkisi)
-def iade_al(odunc_id: int, db: Annotated[Session, Depends(get_db)]) -> OduncCikti:
+def iade_al(odunc_id: YolKimligi, db: Annotated[Session, Depends(get_db)]) -> OduncCikti:
     yazma_islemi_baslat(db)
     odunc = db.get(Odunc, odunc_id)
     if odunc is None:

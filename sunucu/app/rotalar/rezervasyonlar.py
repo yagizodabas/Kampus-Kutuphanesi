@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from app.bagimliliklar import uye_gerekli
+from app.bagimliliklar import YolKimligi, uye_gerekli
 from app.modeller import RezervasyonCikti, RezervasyonGirdi
 from app.orm_modeller import Kitap, Kullanici, Nusha, Rezervasyon
 from app.veritabani import get_db, yazma_islemi_baslat
@@ -52,7 +52,7 @@ def rezervasyon_yap(veri: RezervasyonGirdi, uye: Annotated[Kullanici, Depends(uy
 
 
 @router.delete('/{rezervasyon_id}', status_code=204)
-def iptal_et(rezervasyon_id: int, uye: Annotated[Kullanici, Depends(uye_gerekli)], db: Annotated[Session, Depends(get_db)]) -> None:
+def iptal_et(rezervasyon_id: YolKimligi, uye: Annotated[Kullanici, Depends(uye_gerekli)], db: Annotated[Session, Depends(get_db)]) -> None:
     yazma_islemi_baslat(db)
     rezervasyon = db.get(Rezervasyon, rezervasyon_id)
     if rezervasyon is None:

@@ -19,7 +19,7 @@ async def yasam_dongusu(_app: FastAPI):
         engine.dispose()
 
 
-app = FastAPI(title='Kampüs Kütüphanesi API', version='0.4.0', lifespan=yasam_dongusu)
+app = FastAPI(title='Kampüs Kütüphanesi API', version='1.0.0', lifespan=yasam_dongusu)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=['http://localhost:5173', 'http://127.0.0.1:5173'],
